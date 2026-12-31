@@ -51,7 +51,46 @@ def best_spot(chart, size):
 
 
 def run_night(chart, events):
-    return None
+    final_chart = chart[:]
+    seated = {}
+    sizes = {}
+    waiting = []
+
+    def mark(spot, size, status):
+        row, seat = spot
+        start = seat - 1
+        line = final_chart[row - 1]
+        final_chart[row - 1] = line[:start] + status * size + line[start + size:]
+
+    def try_book(name, size):
+        spot = best_spot(final_chart, size)
+        if spot is None:
+            return False
+        mark(spot, size, 'X')
+        seated[name] = spot
+        sizes[name] = size
+        return True
+
+    for event in events:
+        action, name = event[:2]
+        if action == 'book':
+            if name in seated or any(n == name for n, _ in waiting):
+                continue
+            size = event[2]
+            if not try_book(name, size):
+                waiting.append((name, size))
+        elif action == 'cancel':
+            if name in seated:
+                mark(seated.pop(name), sizes.pop(name), 'O')
+                # Try every waiting group, even if an earlier one cannot fit.
+                remaining = []
+                for waiting_name, size in waiting:
+                    if not try_book(waiting_name, size):
+                        remaining.append((waiting_name, size))
+                waiting = remaining
+            else:
+                waiting = [(n, size) for n, size in waiting if n != name]
+    return final_chart, seated, [name for name, _ in waiting]
 
 
 def marathon_plan(shows, size):
