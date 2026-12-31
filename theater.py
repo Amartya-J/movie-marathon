@@ -94,4 +94,23 @@ def run_night(chart, events):
 
 
 def marathon_plan(shows, size):
-    return None
+    if not shows:
+        return []
+    # Each state stores (moves, total distance, path) for its last seat.
+    states = {}
+    for index, (_, chart) in enumerate(shows):
+        spots = valid_spots(chart, size)
+        if not spots:
+            return None
+        next_states = {}
+        for spot in spots:
+            d = distance(chart, spot, size)
+            if index == 0:
+                next_states[spot] = (0, d, [spot])
+                continue
+            options = []
+            for previous, (moves, total, path) in states.items():
+                options.append((moves + int(previous != spot), total + d, path + [spot]))
+            next_states[spot] = min(options, key=lambda option: option[:2])
+        states = next_states
+    return min(states.values(), key=lambda option: option[:2])[2]
